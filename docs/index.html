@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07111d" />
+  <title>圣诞夜 · 松雪营地</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1a27'/%3E%3Cpath d='M32 9l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 26l16-2z' fill='%23e8b85c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>window.__SNOW_CAMP_STATIC__ = true;</script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="圣诞夜松雪营地 3D 场景"></canvas>
+    <div id="cinematic-vignette"></div>
+    <div id="cinematic-grain"></div>
+
+    <!-- 开场 -->
+    <section id="start-screen" class="screen start-screen">
+      <div class="start-snow-glow"></div>
+      <div class="start-content">
+        <div class="eyebrow"><span></span> A COZY CHRISTMAS EVE <span></span></div>
+        <h1 class="game-title">圣诞夜<span class="title-dot">·</span>松雪营地</h1>
+        <p class="subtitle">炉火正暖，猫在打盹。今晚，雪会落下九次。</p>
+        <div class="start-actions">
+          <button id="btn-start" class="btn btn-primary">
+            <span class="btn-star">✦</span>
+            <span>开始圣诞夜</span>
+          </button>
+          <button id="btn-continue" class="btn btn-ghost hidden">
+            <span>继续昨晚的梦</span>
+          </button>
+        </div>
+        <div class="start-meta">
+          <span>三倍空间双层房车 · 局域网访问 · 文件夹存档</span>
+          <i></i>
+          <span>单人 · 建议佩戴耳机</span>
+        </div>
+        <div class="start-controls">
+          <div><b>W A S D</b><span>漫步</span></div>
+          <div><b>鼠标</b><span>环顾</span></div>
+          <div><b>左 / 右键</b><span>使用 / 拾取</span></div>
+          <div><b>V</b><span>切换视角</span></div>
+          <div><b>Tab</b><span>背包</span></div>
+          <div><b>C / 空格</b><span>蹲下 / 起身</span></div>
+        </div>
+      </div>
+      <footer class="start-footer">
+        <span>松雪营地 · 北纬 64° · 圣诞前夜</span>
+        <span class="footer-snow">❄</span>
+        <span>没有失败，只有慢慢度过的一晚</span>
+      </footer>
+    </section>
+
+    <!-- 加载 -->
+    <section id="loading-screen" class="screen loading-screen">
+      <div class="loading-mark">✦</div>
+      <div class="loading-title">正在点亮营地的灯</div>
+      <div class="loading-bar"><span></span></div>
+      <div class="loading-tip">厨房里的水正烧着，二楼的灯还亮着……</div>
+    </section>
+
+    <!-- 游戏内 HUD -->
+    <section id="hud" class="hud hidden" aria-hidden="true">
+      <header class="hud-top">
+        <div class="location-chip">
+          <span class="location-mark">✦</span>
+          <div>
+            <b>松雪营地</b>
+            <small>圣诞夜 · 22:47</small>
+          </div>
+        </div>
+        <div class="weather-chip" id="weather-chip">
+          <div class="weather-icon" id="weather-icon">✦</div>
+          <div class="weather-copy">
+            <b id="weather-label">繁星点点</b>
+            <small><span id="weather-count">09:00</span> 后天气变化</small>
+          </div>
+          <div class="weather-progress"><span id="weather-progress-fill"></span></div>
+        </div>
+      </header>
+
+      <div id="compass" class="compass">
+        <span class="compass-letter">N</span>
+        <div class="compass-line"><i id="compass-camp"></i></div>
+        <span class="compass-distance" id="compass-distance">营地 0m</span>
+      </div>
+
+      <div id="crosshair" class="crosshair">
+        <span class="crosshair-dot"></span>
+        <span class="crosshair-ring"></span>
+      </div>
+
+      <div id="interaction-prompt" class="interaction-prompt hidden">
+        <span class="prompt-key" id="prompt-key">左键</span>
+        <span class="prompt-text" id="prompt-text">打开冰箱</span>
+        <span class="prompt-sub" id="prompt-sub"></span>
+      </div>
+
+      <div id="cook-status" class="cook-status hidden">
+        <div class="cook-head"><span id="cook-icon">🌭</span><b id="cook-name">香肠</b><span id="cook-percent">0%</span></div>
+        <div class="cook-bar"><span id="cook-bar-fill"></span></div>
+        <small id="cook-hint">正在烤制</small>
+      </div>
+
+      <div id="toast" class="toast hidden"></div>
+      <div id="tutorial" class="tutorial hidden"></div>
+      <div id="interaction-wheel" class="interaction-wheel hidden"></div>
+
+      <footer class="hud-bottom">
+        <div id="hotbar" class="hotbar" role="toolbar" aria-label="快捷背包"></div>
+        <div class="hud-hints">
+          <span><b>Tab</b> 背包</span>
+          <span><b>V</b> 视角</span>
+          <span><b>C</b> 蹲下</span>
+          <span><b>F</b> 手电</span>
+          <span><b>Esc</b> 暂停</span>
+        </div>
+      </footer>
+
+      <div class="hand-mode" id="hand-mode">
+        <span id="hand-mode-icon">✋</span>
+        <span id="hand-mode-label">空手</span>
+      </div>
+    </section>
+
+    <!-- 背包 -->
+    <section id="inventory-screen" class="screen inventory-screen hidden">
+      <div class="inventory-panel">
+        <header class="inventory-head">
+          <div>
+            <div class="panel-eyebrow">YOUR SATCHEL</div>
+            <h2>行囊</h2>
+          </div>
+          <button id="btn-inventory-close" class="icon-btn" aria-label="关闭背包">✕</button>
+        </header>
+        <div class="inventory-body">
+          <div class="inventory-main">
+            <div class="inventory-section-label"><span>背包</span><small>点击拿起 · 再点放下 · 右键使用</small></div>
+            <div id="inventory-grid" class="inventory-grid"></div>
+            <div class="inventory-section-label hot-label"><span>快捷栏</span><small>数字键 1–8 快速切换</small></div>
+            <div id="inventory-hotbar" class="inventory-grid hot-grid"></div>
+          </div>
+          <aside class="inventory-detail">
+            <div id="item-detail-empty" class="detail-empty">
+              <div class="detail-flake">❄</div>
+              <p>选一件物品看看</p>
+              <small>风雪夜里，身边带的东西不多，但都很有用。</small>
+            </div>
+            <div id="item-detail" class="detail-content hidden">
+              <div class="detail-icon" id="detail-icon">🌭</div>
+              <div class="detail-kicker" id="detail-kicker">食物 · 可烤制</div>
+              <h3 id="detail-name">香肠</h3>
+              <p id="detail-desc">放进篝火的烤架上，会慢慢变得焦香。</p>
+              <div class="detail-stat"><span>状态</span><b id="detail-stat-value">生</b></div>
+              <div class="detail-actions">
+                <button id="detail-use" class="btn btn-small btn-primary">使用</button>
+                <button id="detail-drop" class="btn btn-small btn-ghost">放下</button>
+              </div>
+              <small class="detail-tip">提示：拿在手上可以对着世界使用。</small>
+            </div>
+          </aside>
+        </div>
+        <footer class="inventory-foot">
+          <span><b>拖拽</b> 整理物品</span>
+          <span><b>双击</b> 直接使用</span>
+          <span><b>Tab</b> 关闭</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 暂停 -->
+    <section id="pause-screen" class="screen pause-screen hidden">
+      <div class="pause-panel">
+        <div class="pause-crest">✦</div>
+        <div class="panel-eyebrow">A QUIET PAUSE</div>
+        <h2>雪停了一会儿</h2>
+        <p class="pause-copy">营地会在这里等你。自动存档会写入游戏目录的 <code>saves/</code> 文件夹。</p>
+        <p class="pause-copy save-slot-copy">当前存档：<span id="save-slot-id">saves/…</span></p>
+        <div class="pause-actions">
+          <button id="btn-resume" class="btn btn-primary">回到篝火旁</button>
+          <button id="btn-save" class="btn btn-ghost">保存这一晚</button>
+          <button id="btn-open-settings" class="btn btn-ghost">设置</button>
+        </div>
+        <div class="pause-controls">
+          <div><b>移动</b><span>W A S D</span></div>
+          <div><b>视角</b><span>鼠标</span></div>
+          <div><b>使用 / 拾取</b><span>左键 / 右键</span></div>
+          <div><b>背包</b><span>Tab</span></div>
+          <div><b>视角切换</b><span>V</span></div>
+          <div><b>手电</b><span>F</span></div>
+        </div>
+        <div class="pause-foot">
+          <button id="btn-reset" class="text-btn danger">重新开始这一晚</button>
+          <span>《圣诞夜 · 松雪营地》 v2.4</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="settings-screen" class="screen pause-screen hidden">
+      <div class="pause-panel settings-panel">
+        <header class="settings-head">
+          <div>
+            <div class="panel-eyebrow">SETTINGS</div>
+            <h2>设置</h2>
+          </div>
+          <button id="btn-settings-close" class="icon-btn" aria-label="关闭设置">✕</button>
+        </header>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>鼠标灵敏度 <small>转动视角的速度</small></span>
+            <input id="setting-sensitivity" type="range" min="0.35" max="2.2" step="0.05" value="1" />
+            <b id="setting-sensitivity-value">1.00</b>
+          </label>
+          <label class="setting-row">
+            <span>画质 <small>影响雪量与渲染精度</small></span>
+            <select id="setting-quality">
+              <option value="high">高 · 电影感</option>
+              <option value="balanced" selected>均衡 · 推荐</option>
+              <option value="low">低 · 流畅优先</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>音量 <small>环境声与音效</small></span>
+            <input id="setting-volume" type="range" min="0" max="1" step="0.05" value="0.75" />
+            <b id="setting-volume-value">75%</b>
+          </label>
+          <label class="setting-row">
+            <span>反转 Y 轴 <small>适应不同习惯</small></span>
+            <input id="setting-invert" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>显示天气倒计时 <small>右上角的天气信息</small></span>
+            <input id="setting-weather-hud" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>镜头晃动 <small>走路时的头部起伏</small></span>
+            <input id="setting-bob" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>背景音乐 <small>雪夜的原创环境曲</small></span>
+            <input id="setting-music" type="checkbox" checked />
+          </label>
+        </div>
+        <footer class="settings-foot">
+          <span>所有设置自动保存到本地。</span>
+          <button id="btn-settings-done" class="btn btn-small btn-primary">完成</button>
+        </footer>
+      </div>
+    </section>
+
+    <div id="fade" class="fade"></div>
+    <div id="fatal" class="fatal hidden">
+      <div>
+        <h2>雪太大，灯灭了</h2>
+        <p id="fatal-message">游戏加载失败。</p>
+        <button id="btn-reload" class="btn btn-primary">重新点亮</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "snow-camp-christmas",
+  "version": "2.4.0",
+  "private": true,
+  "description": "圣诞夜：松雪营地 v2.4 — 会客区、天窗楼梯、A 字帐篷、性能优化、局域网与文件夹存档",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  }
+}
